@@ -1,0 +1,269 @@
+# StockPy – Sistema de Gerenciamento de Estoque e Vendas
+
+Aplicação de terminal em Python para controle de estoque, registro de vendas e geração de indicadores comerciais e financeiros de uma loja de produtos de informática e acessórios tecnológicos.
+
+> **Desafio 2 – Lógica de Programação – Tema 3 (Etapas 1 e 2)**
+> Engenharia da Computação / Ciência da Computação – UNIVAP
+
+---
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Requisitos e execução](#requisitos-e-execução)
+- [Menu principal](#menu-principal)
+- [Regras de negócio](#regras-de-negócio)
+- [Exemplos de saída](#exemplos-de-saída)
+- [Recursividade](#recursividade)
+- [Estruturas de dados](#estruturas-de-dados)
+- [Estrutura do código](#estrutura-do-código)
+- [Cenários de teste](#cenários-de-teste)
+- [Conceitos de programação utilizados](#conceitos-de-programação-utilizados)
+- [Limitações](#limitações)
+- [Estrutura da entrega](#estrutura-da-entrega)
+
+---
+
+## Funcionalidades
+
+**Etapa 1 – base operacional**
+- Cadastro, listagem e consulta individual de produtos
+- Registro de entrada de mercadorias no estoque
+- Registro de vendas com comprovante
+- Consulta de produtos com estoque baixo ou sem estoque
+- Resumo geral de vendas
+
+**Etapa 2 – recursos avançados**
+- Alteração e exclusão de produtos
+- Matriz de vendas (produtos × períodos comerciais)
+- Análise estatística de vendas
+- Ranking de produtos mais vendidos
+- Busca recursiva de produtos
+- Cálculo recursivo do valor do estoque
+- Relatório gerencial consolidado
+
+## Requisitos e execução
+
+- **Python 3.10 ou superior** (o programa usa `match ... case`)
+- Apenas a biblioteca padrão; nenhuma instalação adicional
+
+```bash
+python stockpy.py
+```
+
+Em alguns sistemas o comando é `python3 stockpy.py`.
+
+## Menu principal
+
+```
+STOCKPY | MENU PRINCIPAL
+1 - Cadastrar produto
+2 - Listar produtos
+3 - Consultar produto
+4 - Registrar entrada no estoque
+5 - Registrar venda
+6 - Consultar produtos com estoque baixo
+7 - Consultar resumo de vendas
+8 - Alterar cadastro de produto
+9 - Excluir produto
+10 - Visualizar matriz de vendas
+11 - Consultar análise estatística
+12 - Consultar ranking de produtos
+13 - Realizar busca recursiva
+14 - Calcular valor do estoque por recursão
+15 - Gerar relatório consolidado
+0 - Encerrar aplicação
+```
+
+O menu é exibido novamente após cada operação. Uma opção inexistente gera mensagem de erro e retorna ao menu.
+
+## Regras de negócio
+
+### Cadastro e alteração
+
+| Campo | Regra |
+|---|---|
+| Código | Inteiro positivo e único; **não pode ser alterado** |
+| Nome | Obrigatório |
+| Categoria | Obrigatória |
+| Preço unitário | Maior que zero (aceita vírgula ou ponto) |
+| Quantidade inicial | Inteiro maior ou igual a zero (somente no cadastro) |
+| Quantidade mínima | Inteiro maior ou igual a zero |
+
+Na alteração é possível modificar nome, categoria, preço e estoque mínimo, com as mesmas validações do cadastro. A quantidade em estoque só muda pelas operações de **entrada** e **venda**.
+
+### Situação do estoque
+
+| Condição | Situação |
+|---|---|
+| Quantidade atual = 0 | Sem estoque |
+| 0 < quantidade atual ≤ mínimo | Estoque baixo |
+| Quantidade atual > mínimo | Estoque adequado |
+
+### Entrada e venda
+
+- O produto deve existir e a quantidade deve ser um inteiro positivo.
+- Na venda, a quantidade não pode ultrapassar o estoque disponível.
+- A venda pede também o **período comercial**: 1 manhã, 2 tarde, 3 noite, 4 madrugada.
+- Valor da venda = preço unitário × quantidade, calculado no momento da venda. Alterar o preço depois não modifica o valor de vendas já realizadas.
+- Cada venda envolve um único produto.
+
+### Exclusão
+
+- Exige confirmação (s/n).
+- Produto com histórico de vendas **não pode ser excluído**, preservando a consistência dos relatórios.
+
+### Indicadores
+
+O **ticket médio** é `faturamento total ÷ número de vendas`. Sem vendas, o sistema informa a situação em vez de calcular (sem divisão por zero). O **valor estimado do estoque** é `VE = Σ (Pᵢ × Qᵢ)`, com base nos preços de venda atuais (não é custo contábil).
+
+Em empates, os critérios são: nome do produto e categoria em ordem alfabética; períodos na ordem manhã, tarde, noite e madrugada.
+
+## Exemplos de saída
+
+**Comprovante de venda**
+
+```
+====================================
+VENDA REALIZADA
+====================================
+Produto: Mouse Gamer
+Quantidade: 3
+Preço unitário: R$ 89,90
+Valor total: R$ 269,70
+Período: Manhã
+Estoque restante: 12
+====================================
+```
+
+**Matriz de vendas**
+
+```
+Cód.  Produto                   Manhã      Tarde      Noite  Madrugada    Total
+-------------------------------------------------------------------------------
+1001  Mouse Gamer                   3          0          0          0        3
+1002  Teclado                       0          0          2          0        2
+1003  Cabo HDMI                     0          0          0          2        2
+1004  Webcam                        2          0          0          0        2
+-------------------------------------------------------------------------------
+TOTAL                               5          0          2          2        9
+```
+
+**Ranking (empate resolvido por ordem alfabética)**
+
+```
+Pos.  Cód.   Produto               Categoria         Unid.     Faturamento
+--------------------------------------------------------------------------
+1     1001   Mouse Gamer           Periféricos           3       R$ 269,70
+2     1003   Cabo HDMI             Cabos                 2        R$ 50,00
+3     1002   Teclado               Periféricos           2       R$ 300,00
+4     1004   Webcam                Câmeras               2       R$ 400,00
+```
+
+## Recursividade
+
+| Função | Descrição |
+|---|---|
+| `buscar_produto_recursivo(produtos, codigo, indice=0, rastrear=False)` | Percorre a lista recursivamente e retorna o produto ou `None` |
+| `calcular_valor_estoque_recursivo(produtos, indice=0, rastrear=False)` | Soma recursivamente `preço × quantidade` de cada produto |
+
+Ambas têm **caso-base** e **chamada recursiva**, e não usam `for` nem `while`. Com `rastrear=True` (opções 13 e 14 do menu, respondendo `s`), o programa mostra a **pilha de chamadas** e o **processo de retorno**:
+
+```
+-> processa 'Mouse Gamer': R$ 89,90 x 12 = R$ 1.078,80
+  -> processa 'Teclado': R$ 150,00 x 8 = R$ 1.200,00
+    <- caso-base (indice=2): retorna R$ 0,00
+  <- retorno (indice=1): R$ 1.200,00 + R$ 0,00 = R$ 1.200,00
+<- retorno (indice=0): R$ 1.078,80 + R$ 1.200,00 = R$ 2.278,80
+```
+
+A busca recursiva é comparada com a busca convencional (`buscar_produto`), e o valor recursivo do estoque com a versão iterativa (`calcular_valor_estoque`).
+
+> O Python limita a profundidade da recursão (cerca de 1000 chamadas), o que é suficiente para este protótipo.
+
+## Estruturas de dados
+
+Tudo fica em memória (sem banco de dados nem arquivos).
+
+**Produtos** – lista de dicionários:
+
+```python
+{"codigo": 1001, "nome": "Mouse Gamer", "categoria": "Periféricos",
+ "preco": 89.90, "quantidade": 15, "minimo": 5, "vendidas": 10}
+```
+
+**Registros de venda** – lista de dicionários, um por operação:
+
+```python
+{"codigo": 1001, "quantidade": 3, "valor": 269.70, "periodo": 1}
+```
+
+**Matriz de vendas** – lista de listas, construída a partir dos registros: cada linha corresponde ao produto de mesma posição na lista de produtos e cada coluna a um período.
+
+```python
+matriz = [[3, 0, 0, 0],   # Mouse Gamer
+          [0, 0, 2, 0],   # Teclado
+          ...]
+```
+
+Matriz, ranking, estatísticas, resumo e relatório consolidado são calculados a partir da lista de registros, sem totais independentes, o que garante consistência entre as telas. O ranking é gerado em uma lista nova, sem alterar a ordem do cadastro.
+
+## Estrutura do código
+
+| Grupo | Funções |
+|---|---|
+| Leitura e validação | `ler_texto_obrigatorio`, `ler_inteiro`, `ler_preco`, `ler_confirmacao`, `ler_periodo`, `pedir_nome`, `pedir_categoria`, `pedir_preco`, `pedir_minimo` |
+| Formatação | `formatar_moeda` |
+| Busca e classificação | `buscar_produto`, `indice_produto`, `verificar_estoque`, `contar_alertas` |
+| Recursivas | `buscar_produto_recursivo`, `calcular_valor_estoque_recursivo` (e a versão iterativa `calcular_valor_estoque`) |
+| Cálculos | `construir_matriz_vendas`, `total_por_produto`, `total_por_periodo`, `total_faturamento`, `total_unidades`, `gerar_ranking`, `listar_categorias`, `calcular_indicadores`, `descrever_venda` |
+| Operações – Etapa 1 | `exibir_menu`, `cadastrar_produto`, `listar_produtos`, `consultar_produto`, `registrar_entrada`, `registrar_venda`, `listar_estoque_baixo`, `resumo_vendas` |
+| Operações – Etapa 2 | `alterar_produto`, `excluir_produto`, `exibir_matriz_vendas`, `exibir_analise_estatistica`, `exibir_ranking`, `executar_busca_recursiva`, `executar_estoque_recursivo`, `gerar_relatorio_consolidado` |
+| Principal | `main` |
+
+Todas as funções possuem docstring com parâmetros e valor de retorno.
+
+## Cenários de teste
+
+| Cenário | Resultado esperado |
+|---|---|
+| Cadastro de código duplicado | Impede o cadastro |
+| Cadastro com preço negativo | Solicita novo valor |
+| Entrada com quantidade zero | Rejeita e pede nova quantidade |
+| Venda acima do estoque | Impede a venda |
+| Venda de produto inexistente | Mensagem apropriada |
+| Consulta de estoque baixo | Identifica os produtos corretamente |
+| Alteração de preço | Atualiza consultas e valor estimado do estoque |
+| Ranking com empate | Critério alfabético |
+| Busca recursiva existente / inexistente | Retorna o produto / `None` |
+| Cálculo recursivo do estoque | Valor igual ao iterativo |
+| Relatórios sem vendas | Sem divisão por zero |
+| Matriz de vendas | Quantidades coerentes com os registros |
+| Exclusão com histórico de vendas | Impede a exclusão |
+
+## Conceitos de programação utilizados
+
+- Variáveis simples e compostas (listas, listas aninhadas e dicionários)
+- Entrada e saída de dados
+- Condicionais simples e compostas, operadores relacionais e lógicos
+- Múltipla escolha com `match ... case`
+- Repetição com `for` e `while`
+- Funções com parâmetros e valores de retorno
+- Recursividade (caso-base e chamada recursiva)
+- Ordenação com `sort` e `key`
+- Tratamento de exceções (`try/except`)
+
+## Limitações
+
+- Os dados são perdidos ao encerrar o programa (apenas em memória).
+- Cada venda aceita apenas um produto.
+- O Python limita a profundidade de recursão.
+
+## Estrutura da entrega
+
+```
+DESAFIO2/
+├── stockpy.py        # código-fonte (Etapas 1 e 2)
+├── README.md         # este arquivo
+└── video.txt         # link do vídeo explicativo
+```
